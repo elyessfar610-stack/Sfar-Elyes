@@ -22,15 +22,15 @@ pipeline {
             }
         }
 
-        stage('Analyse SonarQube') {
-            steps {
-                dir('backend') {
-                    withSonarQubeEnv('SonarQube') {
-                        bat 'mvn sonar:sonar -Dsonar.projectKey=sfar-elyes -Dsonar.projectName=Sfar-Elyes'
+                stage('Analyse SonarQube') {
+                    steps {
+                        dir('backend') {
+                            withSonarQubeEnv('SonarQube') {
+                                bat 'mvn org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.projectKey=sfar-elyes -Dsonar.projectName=Sfar-Elyes'
+                            }
+                        }
                     }
                 }
-            }
-        }
 
         stage('Quality Gate') {
             steps {
