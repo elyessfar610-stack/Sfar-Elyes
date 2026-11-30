@@ -40,4 +40,10 @@ pipeline {
             }
         }
     }
-}
+        stage('Docker Build') {
+            steps {
+                dir('backend') {
+                     bat '"C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe" -H tcp://localhost:2375 build -t sfar-elyes-backend:%BUILD_NUMBER% -t sfar-elyes-backend:latest .'
+                }
+            }
+        }
