@@ -43,7 +43,7 @@ pipeline {
         stage('Docker Build') {
             steps {
                 dir('backend') {
-                    bat 'docker -H tcp://localhost:2375 build -t sfar-elyes-backend:%BUILD_NUMBER% -t sfar-elyes-backend:latest .'
+                    bat 'docker build -t sfar-elyes-backend:%BUILD_NUMBER% -t sfar-elyes-backend:latest .'
                 }
             }
         }
