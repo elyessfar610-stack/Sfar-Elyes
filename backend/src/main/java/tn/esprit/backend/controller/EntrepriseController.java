@@ -1,6 +1,7 @@
 package tn.esprit.backend.controller;
 
 import lombok.AllArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.backend.entity.Entreprise;
 import tn.esprit.backend.service.IEntrepriseService;
@@ -10,12 +11,12 @@ import java.util.List;
 @RestController
 @RequestMapping("/entreprise")
 @AllArgsConstructor
-@CrossOrigin("*")
 public class EntrepriseController {
 
-    IEntrepriseService entrepriseService;
+    private final IEntrepriseService entrepriseService;
 
     @PostMapping("/add")
+    @ResponseStatus(HttpStatus.CREATED)
     public Entreprise addEntreprise(@RequestBody Entreprise entreprise) {
         return entrepriseService.addEntreprise(entreprise);
     }
@@ -26,6 +27,7 @@ public class EntrepriseController {
     }
 
     @DeleteMapping("/delete/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteEntreprise(@PathVariable Long id) {
         entrepriseService.deleteEntreprise(id);
     }
