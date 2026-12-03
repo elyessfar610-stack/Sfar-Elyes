@@ -1,6 +1,7 @@
 package tn.esprit.backend.controller;
 
 import lombok.AllArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.backend.entity.ProjetDetaille;
 import tn.esprit.backend.service.IProjetDetailleService;
@@ -10,12 +11,12 @@ import java.util.List;
 @RestController
 @RequestMapping("/projet-detaille")
 @AllArgsConstructor
-@CrossOrigin("*")
 public class ProjetDetailleController {
 
-    IProjetDetailleService projetDetailleService;
+    private final IProjetDetailleService projetDetailleService;
 
     @PostMapping("/add")
+    @ResponseStatus(HttpStatus.CREATED)
     public ProjetDetaille addProjetDetaille(@RequestBody ProjetDetaille projetDetaille) {
         return projetDetailleService.addProjetDetaille(projetDetaille);
     }
@@ -26,6 +27,7 @@ public class ProjetDetailleController {
     }
 
     @DeleteMapping("/delete/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteProjetDetaille(@PathVariable Long id) {
         projetDetailleService.deleteProjetDetaille(id);
     }

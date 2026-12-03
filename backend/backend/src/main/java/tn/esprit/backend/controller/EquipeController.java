@@ -1,6 +1,7 @@
 package tn.esprit.backend.controller;
 
 import lombok.AllArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.backend.entity.Equipe;
 import tn.esprit.backend.service.IEquipeService;
@@ -10,12 +11,12 @@ import java.util.List;
 @RestController
 @RequestMapping("/equipe")
 @AllArgsConstructor
-@CrossOrigin("*")
 public class EquipeController {
 
-    IEquipeService equipeService;
+    private final IEquipeService equipeService;
 
     @PostMapping("/add")
+    @ResponseStatus(HttpStatus.CREATED)
     public Equipe addEquipe(@RequestBody Equipe equipe) {
         return equipeService.addEquipe(equipe);
     }
@@ -26,6 +27,7 @@ public class EquipeController {
     }
 
     @DeleteMapping("/delete/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteEquipe(@PathVariable Long id) {
         equipeService.deleteEquipe(id);
     }

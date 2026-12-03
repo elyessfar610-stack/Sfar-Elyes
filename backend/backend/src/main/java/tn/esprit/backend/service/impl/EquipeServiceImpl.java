@@ -1,7 +1,9 @@
 package tn.esprit.backend.service.impl;
 
 import lombok.AllArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 import tn.esprit.backend.entity.Entreprise;
 import tn.esprit.backend.entity.Equipe;
 import tn.esprit.backend.entity.Projet;
@@ -16,9 +18,9 @@ import java.util.List;
 @AllArgsConstructor
 public class EquipeServiceImpl implements IEquipeService {
 
-    EquipeRepository equipeRepository;
-    EntrepriseRepository entrepriseRepository;
-    ProjetRepository projetRepository;
+    private final EquipeRepository equipeRepository;
+    private final EntrepriseRepository entrepriseRepository;
+    private final ProjetRepository projetRepository;
 
     @Override
     public Equipe addEquipe(Equipe equipe) {
@@ -37,7 +39,9 @@ public class EquipeServiceImpl implements IEquipeService {
 
     @Override
     public Equipe getEquipeById(Long id) {
-        return equipeRepository.findById(id).orElse(null);
+        return equipeRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Equipe not found with id: " + id));
     }
 
     @Override
@@ -52,16 +56,24 @@ public class EquipeServiceImpl implements IEquipeService {
 
     @Override
     public Equipe assignEquipeToEntreprise(Long equipeId, Long entrepriseId) {
-        Equipe equipe = equipeRepository.findById(equipeId).orElse(null);
-        Entreprise entreprise = entrepriseRepository.findById(entrepriseId).orElse(null);
+        Equipe equipe = equipeRepository.findById(equipeId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Equipe not found with id: " + equipeId));
+        Entreprise entreprise = entrepriseRepository.findById(entrepriseId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Entreprise not found with id: " + entrepriseId));
         equipe.setEntreprise(entreprise);
         return equipeRepository.save(equipe);
     }
 
     @Override
     public Equipe assignEquipeToProjet(Long equipeId, Long projetId) {
-        Equipe equipe = equipeRepository.findById(equipeId).orElse(null);
-        Projet projet = projetRepository.findById(projetId).orElse(null);
+        Equipe equipe = equipeRepository.findById(equipeId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Equipe not found with id: " + equipeId));
+        Projet projet = projetRepository.findById(projetId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Projet not found with id: " + projetId));
         equipe.getProjets().add(projet);
         return equipeRepository.save(equipe);
     }

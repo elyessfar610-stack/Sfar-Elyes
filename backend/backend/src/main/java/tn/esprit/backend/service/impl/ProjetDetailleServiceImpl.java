@@ -1,7 +1,9 @@
 package tn.esprit.backend.service.impl;
 
 import lombok.AllArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 import tn.esprit.backend.entity.Projet;
 import tn.esprit.backend.entity.ProjetDetaille;
 import tn.esprit.backend.repository.ProjetDetailleRepository;
@@ -14,8 +16,8 @@ import java.util.List;
 @AllArgsConstructor
 public class ProjetDetailleServiceImpl implements IProjetDetailleService {
 
-    ProjetDetailleRepository projetDetailleRepository;
-    ProjetRepository projetRepository;
+    private final ProjetDetailleRepository projetDetailleRepository;
+    private final ProjetRepository projetRepository;
 
     @Override
     public ProjetDetaille addProjetDetaille(ProjetDetaille projetDetaille) {
@@ -34,7 +36,9 @@ public class ProjetDetailleServiceImpl implements IProjetDetailleService {
 
     @Override
     public ProjetDetaille getProjetDetailleById(Long id) {
-        return projetDetailleRepository.findById(id).orElse(null);
+        return projetDetailleRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "ProjetDetaille not found with id: " + id));
     }
 
     @Override
@@ -49,8 +53,12 @@ public class ProjetDetailleServiceImpl implements IProjetDetailleService {
 
     @Override
     public ProjetDetaille assignProjetDetailleToProjet(Long projetDetailleId, Long projetId) {
-        ProjetDetaille projetDetaille = projetDetailleRepository.findById(projetDetailleId).orElse(null);
-        Projet projet = projetRepository.findById(projetId).orElse(null);
+        ProjetDetaille projetDetaille = projetDetailleRepository.findById(projetDetailleId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "ProjetDetaille not found with id: " + projetDetailleId));
+        Projet projet = projetRepository.findById(projetId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Projet not found with id: " + projetId));
         projetDetaille.setProjet(projet);
         return projetDetailleRepository.save(projetDetaille);
     }
