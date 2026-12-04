@@ -157,6 +157,7 @@ describe('EquipesComponent', () => {
 
     component.delete(1);
 
+    expect(window.confirm).toHaveBeenCalled();
     httpMock.expectNone(`${equipeApi}/delete/1`);
   });
 });

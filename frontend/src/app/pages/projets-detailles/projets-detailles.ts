@@ -1,6 +1,7 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { CrudPage } from '../../shared/crud-page';
 import { ProjetDetailleService } from '../../services/projet-detaille.service';
 import { ProjetService } from '../../services/projet.service';
 import { ProjetDetaille } from '../../models/projet-detaille.model';
@@ -12,57 +13,38 @@ import { Projet } from '../../models/projet.model';
   templateUrl: './projets-detailles.html',
   styleUrl: './projets-detailles.css'
 })
-export class ProjetsDetaillesComponent implements OnInit {
-  private service = inject(ProjetDetailleService);
-  private projetService = inject(ProjetService);
+export class ProjetsDetaillesComponent extends CrudPage<ProjetDetaille> {
+  protected readonly service = inject(ProjetDetailleService);
+  protected readonly deleteMessage = 'Supprimer ce projet détaillé ?';
 
-  projetsDetailles = signal<ProjetDetaille[]>([]);
-  projets = signal<Projet[]>([]);
-  showForm = signal(false);
-  editMode = signal(false);
-  selectedProjetId = signal<number | null>(null);
-  current = signal<ProjetDetaille>({
-    description: '', technologie: '', coutProvisoire: 0, dateDebut: ''
-  });
+  private readonly projetService = inject(ProjetService);
 
-  ngOnInit() { this.load(); this.loadProjets(); }
+  readonly projetsDetailles = this.items;
+  readonly projets = signal<Projet[]>([]);
+  readonly selectedProjetId = signal<number | null>(null);
 
-  load() { this.service.getAll().subscribe(data => this.projetsDetailles.set(data)); }
-  loadProjets() { this.projetService.getAll().subscribe(data => this.projets.set(data)); }
+  protected emptyItem(): ProjetDetaille {
+    return { description: '', technologie: '', coutProvisoire: 0, dateDebut: '' };
+  }
 
-  openAdd() {
-    this.current.set({ description: '', technologie: '', coutProvisoire: 0, dateDebut: '' });
+  protected override onInit(): void {
+    this.loadProjets();
+  }
+
+  protected override onOpenAdd(): void {
     this.selectedProjetId.set(null);
-    this.editMode.set(false);
-    this.showForm.set(true);
   }
 
-  edit(pd: ProjetDetaille) {
-    this.current.set({ ...pd });
-    this.selectedProjetId.set(pd.projet?.id ?? null);
-    this.editMode.set(true);
-    this.showForm.set(true);
+  protected override onEdit(projetDetaille: ProjetDetaille): void {
+    this.selectedProjetId.set(projetDetaille.projet?.id ?? null);
   }
 
-  save() {
-    const payload: ProjetDetaille = {
-      ...this.current(),
-      projet: this.selectedProjetId() ? { id: this.selectedProjetId()! } : undefined
-    };
-    const obs = this.editMode()
-      ? this.service.update(payload)
-      : this.service.add(payload);
-    obs.subscribe(() => { this.load(); this.cancel(); });
+  protected override buildPayload(projetDetaille: ProjetDetaille): ProjetDetaille {
+    const projetId = this.selectedProjetId();
+    return { ...projetDetaille, projet: projetId ? { id: projetId } : undefined };
   }
 
-  delete(id: number) {
-    if (confirm('Supprimer ce projet détaillé ?'))
-      this.service.delete(id).subscribe(() => this.load());
-  }
-
-  cancel() { this.showForm.set(false); }
-
-  update(field: keyof ProjetDetaille, value: string | number) {
-    this.current.update(c => ({ ...c, [field]: value }));
+  loadProjets(): void {
+    this.projetService.getAll().subscribe(data => this.projets.set(data));
   }
 }

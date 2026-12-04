@@ -168,6 +168,7 @@ describe('ProjetsDetaillesComponent', () => {
 
     component.delete(1);
 
+    expect(window.confirm).toHaveBeenCalled();
     httpMock.expectNone(`${projetDetailleApi}/delete/1`);
   });
 });
