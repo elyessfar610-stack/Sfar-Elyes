@@ -59,7 +59,10 @@ pipeline {
                         // host.docker.internal lets the container reach the
                         // SonarQube server published on the host port 9000.
                         // withSonarQubeEnv exposes the token as SONAR_AUTH_TOKEN.
-                        bat 'docker run --rm -e SONAR_HOST_URL=http://host.docker.internal:9000 -e SONAR_TOKEN=%SONAR_AUTH_TOKEN% -v "%cd%:/usr/src" -w /usr/src sonarsource/sonar-scanner-cli'
+                        // SCANNER_WORKDIR_PATH keeps report-task.txt inside the
+                        // mounted workspace (the image defaults to /tmp, which is
+                        // discarded with --rm) so waitForQualityGate can read it.
+                        bat 'docker run --rm -e SONAR_HOST_URL=http://host.docker.internal:9000 -e SONAR_TOKEN=%SONAR_AUTH_TOKEN% -e SCANNER_WORKDIR_PATH=/usr/src/.scannerwork -v "%cd%:/usr/src" -w /usr/src sonarsource/sonar-scanner-cli'
                     }
                 }
             }
