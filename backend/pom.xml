@@ -32,8 +32,16 @@
     </scm>
     <properties>
         <java.version>17</java.version>
+        <!-- SonarQube settings used by the Maven scanner (sonar:sonar).
+             The Maven plugin does not read sonar-project.properties, so the
+             exclusions must also be declared here. -->
         <sonar.projectKey>sfar-elyes</sonar.projectKey>
         <sonar.projectName>Sfar-Elyes</sonar.projectName>
+        <sonar.exclusions>**/application-local.properties</sonar.exclusions>
+        <sonar.cpd.exclusions>**/entity/**</sonar.cpd.exclusions>
+        <sonar.coverage.exclusions>
+            **/entity/**,**/repository/**,**/config/**,**/BackendApplication.java
+        </sonar.coverage.exclusions>
     </properties>
     <dependencies>
         <dependency>

@@ -208,16 +208,21 @@ Le dépôt contient **deux pipelines indépendants**. Créer deux jobs Jenkins d
 |---|---|---|
 | JDK | `JDK21` | Java 21 |
 | Maven | `Maven3` | Maven 3.9+ |
-| NodeJS | `NodeJS22` | Node.js 22.22+ avec npm 11 |
-| SonarQube Scanner | `SonarScanner` | Utilisé par le pipeline frontend |
+
+Le pipeline frontend utilise le **Node.js 22.22+** installé dans `C:\Program Files\nodejs`
+(présent dans le `PATH` de l'agent Jenkins) et l'image Docker
+`sonarsource/sonar-scanner-cli` pour l'analyse. Aucun outil supplémentaire à déclarer
+dans Jenkins.
 
 *Manage Jenkins → System → SonarQube servers* :
 
 - Nom : `SonarQube`
-- URL du serveur : `http://<sonar-host>:9000`
+- URL du serveur : `http://127.0.0.1:9000`
 - Token : token généré dans SonarQube (*My Account → Security*)
 
-Configurer également le **webhook** SonarQube vers Jenkins (`http://<jenkins-host>:8082/sonarqube-webhook/`)
+Configurer également le **webhook** SonarQube vers Jenkins
+(`http://host.docker.internal:8082/sonarqube-webhook/` : SonarQube tourne dans Docker et
+doit joindre Jenkins sur le port 8082 de l'hôte)
 pour que l'étape `waitForQualityGate` se termine immédiatement.
 
 ### Pipeline backend
@@ -239,7 +244,8 @@ Checkout → npm ci → Tests + couverture → Analyse SonarQube → Quality Gat
 
 - `npm ci` : installation reproductible
 - `npm run test:ci` : tests Vitest + couverture lcov (seuil 80 %)
-- `sonar-scanner` : analyse du projet `sfar-elyes-frontend`
+- normalisation des chemins lcov (`\` → `/`) pour le scanner Linux
+- `sonar-scanner` (image Docker `sonarsource/sonar-scanner-cli`) : analyse du projet `sfar-elyes-frontend`
 - `npm run build` : build de production Angular
 
 ---

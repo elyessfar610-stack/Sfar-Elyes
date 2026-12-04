@@ -1,13 +1,6 @@
 pipeline {
     agent any
 
-    tools {
-        // Must match the Node.js 22+ tool configured in Jenkins
-        // (Manage Jenkins → Tools → NodeJS installations).
-        nodejs 'NodeJS22'
-        jdk 'JDK21'
-    }
-
     options {
         timestamps()
         disableConcurrentBuilds()
@@ -20,10 +13,18 @@ pipeline {
             }
         }
 
+        stage('Environment') {
+            steps {
+                // Node.js 22.22+ is required by Angular 22 and must be on the
+                // agent PATH (the Windows machine has it in C:\Program Files\nodejs).
+                bat 'node -v && npm -v'
+            }
+        }
+
         stage('Install Dependencies') {
             steps {
                 dir('frontend') {
-                    bat 'npm ci'
+                    bat 'npm ci --no-audit --no-fund'
                 }
             }
         }
@@ -37,16 +38,27 @@ pipeline {
             }
         }
 
-        stage('SonarQube Analysis') {
-            environment {
-                // Must match the SonarQube Scanner tool configured in Jenkins
-                // (Manage Jenkins → Tools → SonarQube Scanner installations).
-                SCANNER_HOME = tool 'SonarScanner'
+        stage('Normalize lcov paths') {
+            steps {
+                script {
+                    // The V8 coverage reporter writes Windows paths (src\app\...).
+                    // The Sonar scanner runs in a Linux container, so convert
+                    // them to forward slashes before the analysis.
+                    def lcovPath = 'frontend/coverage/frontend/lcov.info'
+                    def lcov = readFile lcovPath
+                    writeFile file: lcovPath, text: lcov.replace('\\', '/')
+                }
             }
+        }
+
+        stage('SonarQube Analysis') {
             steps {
                 withSonarQubeEnv('SonarQube') {
                     dir('frontend') {
-                        bat '"%SCANNER_HOME%\\bin\\sonar-scanner.bat"'
+                        // The official SonarScanner image runs the analysis.
+                        // host.docker.internal lets the container reach the
+                        // SonarQube server published on the host port 9000.
+                        bat 'docker run --rm -e SONAR_HOST_URL=http://host.docker.internal:9000 -e SONAR_TOKEN=%SONAR_TOKEN% -v "%cd%:/usr/src" -w /usr/src sonarsource/sonar-scanner-cli'
                     }
                 }
             }
