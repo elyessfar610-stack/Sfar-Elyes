@@ -3,6 +3,7 @@ package tn.esprit.backend.controller;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import tn.esprit.backend.dto.ProjetDetailleRequest;
 import tn.esprit.backend.entity.ProjetDetaille;
 import tn.esprit.backend.service.IProjetDetailleService;
 
@@ -17,13 +18,13 @@ public class ProjetDetailleController {
 
     @PostMapping("/add")
     @ResponseStatus(HttpStatus.CREATED)
-    public ProjetDetaille addProjetDetaille(@RequestBody ProjetDetaille projetDetaille) {
-        return projetDetailleService.addProjetDetaille(projetDetaille);
+    public ProjetDetaille addProjetDetaille(@RequestBody ProjetDetailleRequest request) {
+        return projetDetailleService.addProjetDetaille(request.toEntity());
     }
 
     @PutMapping("/update")
-    public ProjetDetaille updateProjetDetaille(@RequestBody ProjetDetaille projetDetaille) {
-        return projetDetailleService.updateProjetDetaille(projetDetaille);
+    public ProjetDetaille updateProjetDetaille(@RequestBody ProjetDetailleRequest request) {
+        return projetDetailleService.updateProjetDetaille(request.toEntity());
     }
 
     @DeleteMapping("/delete/{id}")

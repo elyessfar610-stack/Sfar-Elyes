@@ -1,0 +1,77 @@
+pipeline {
+    agent any
+
+    tools {
+        // Must match the Node.js 22+ tool configured in Jenkins
+        // (Manage Jenkins → Tools → NodeJS installations).
+        nodejs 'NodeJS22'
+        jdk 'JDK21'
+    }
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Install Dependencies') {
+            steps {
+                dir('frontend') {
+                    bat 'npm ci'
+                }
+            }
+        }
+
+        stage('Test & Coverage') {
+            steps {
+                dir('frontend') {
+                    // angular.json enables lcov only + an 80% coverage threshold.
+                    bat 'npm run test:ci'
+                }
+            }
+        }
+
+        stage('SonarQube Analysis') {
+            environment {
+                // Must match the SonarQube Scanner tool configured in Jenkins
+                // (Manage Jenkins → Tools → SonarQube Scanner installations).
+                SCANNER_HOME = tool 'SonarScanner'
+            }
+            steps {
+                withSonarQubeEnv('SonarQube') {
+                    dir('frontend') {
+                        bat '"%SCANNER_HOME%\\bin\\sonar-scanner.bat"'
+                    }
+                }
+            }
+        }
+
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+
+        stage('Build') {
+            steps {
+                dir('frontend') {
+                    bat 'npm run build'
+                }
+            }
+        }
+    }
+
+    post {
+        failure {
+            echo 'Frontend pipeline failed — check the tests, the coverage threshold and the Quality Gate.'
+        }
+    }
+}
