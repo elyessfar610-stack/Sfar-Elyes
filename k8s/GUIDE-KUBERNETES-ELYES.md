@@ -182,16 +182,23 @@ Résultat attendu : le type est maintenant `NodePort` et la colonne `PORT(S)` af
 
 Tester l'accès via le NodePort :
 
-- **Docker Desktop :** le NodePort est joignable sur `localhost`
-  ```bash
-  curl http://localhost:3xxxx
-  ```
 - **Minikube :**
   ```bash
   minikube service backend-service --url -n devops
   ```
 
-Résultat attendu : la page d'accueil de votre API Spring Boot.
+- **Docker Desktop (kind) :** le NodePort n'est **pas** publié sur `localhost`.
+  Testez-le depuis l'intérieur du cluster avec un Pod curl temporaire (option A) :
+  ```bash
+  kubectl run curl-test --image=curlimages/curl --restart=Never -n devops -- \
+    curl -s -o /dev/null -w "NodePort 3xxxx -> HTTP %{http_code}\n" http://<IP-du-noeud>:3xxxx/entreprise/all
+  kubectl logs curl-test -n devops
+  kubectl delete pod curl-test -n devops
+  ```
+  Remplacez `<IP-du-noeud>` par l'`INTERNAL-IP` affichée par `kubectl get nodes -o wide`
+  (par exemple `172.19.0.2` pour le nœud `desktop-control-plane`).
+
+Résultat attendu : `NodePort 3xxxx -> HTTP 200`.
 
 ---
 
@@ -229,6 +236,12 @@ retombent à 3 adresses.
 > Scaler consiste à modifier le nombre de réplicas souhaité. Kubernetes se charge
 > de converger vers cet état, et le Service s'adapte automatiquement.
 > Arrêtez le suivi `-w` avec `Ctrl+C`.
+
+> **Probes et démarrage lent :** Spring Boot met ici ~2 minutes à démarrer. Si la
+> `livenessProbe` a un `initialDelaySeconds` trop court (60 s), Kubernetes tue les
+> nouveaux Pods (`Exit Code 137`) et le scale up reste bloqué (`2/5`). Le manifeste
+> `k8s/backend-devops.yaml` ajoute donc une `startupProbe` (30 × 10 s = 300 s) : les
+> probes de liveness/readiness ne s'activent qu'une fois le démarrage terminé.
 
 ---
 
