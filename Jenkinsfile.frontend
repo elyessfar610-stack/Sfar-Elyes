@@ -33,7 +33,12 @@ pipeline {
             steps {
                 dir('frontend') {
                     // angular.json enables lcov only + an 80% coverage threshold.
-                    bat 'npm run test:ci'
+                    // retry(2) : Vitest peut tuer un worker quand la machine est
+                    // sous pression (backend Maven + Sonar en parallele). Ce n'est
+                    // pas un echec de test, un second essai passe.
+                    retry(2) {
+                        bat 'npm run test:ci'
+                    }
                 }
             }
         }
@@ -61,7 +66,7 @@ pipeline {
                         // withSonarQubeEnv exposes the token as SONAR_AUTH_TOKEN.
                         // SCANNER_WORKDIR_PATH keeps report-task.txt inside the
                         // mounted workspace (the image defaults to /tmp, which is
-                        // discarded with --rm) so waitForQualityGate can read it.
+                        // discarded with --rm) so the Quality Gate step can read it.
                         bat 'docker run --rm -e SONAR_HOST_URL=http://host.docker.internal:9000 -e SONAR_TOKEN=%SONAR_AUTH_TOKEN% -e SCANNER_WORKDIR_PATH=/usr/src/.scannerwork -v "%cd%:/usr/src" -w /usr/src sonarsource/sonar-scanner-cli'
                     }
                 }

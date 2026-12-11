@@ -9,19 +9,19 @@
 
 | Point demandé | État | Preuve / remarque |
 |---|---|---|
-| Déclencheur automatique sur push GitHub | **Configuré mais non fonctionnel en l'état** | Les 2 jobs ont `GitHubPushTrigger`, mais l'URL Jenkins est `http://localhost:8082/` : GitHub ne peut pas joindre un localhost. 0 build déclenché par GitHub ; tous les builds ont été lancés manuellement. **Voir section B.1 pour la correction.** |
+| Déclencheur automatique sur push GitHub | **OK — configuré et prouvé** | Jenkins exposé par ngrok, webhook GitHub actif (livraisons `push`/`ping` en **200**). Builds démarrés avec la cause **« Started by GitHub push by elyessfar610-stack »** (backend #26/#27, frontend #10). **Voir section B.1.** |
 | Checkout depuis GitHub | OK | `checkout scm`, URL `https://github.com/elyessfar610-stack/Sfar-Elyes.git`, branche `*/main`. |
 | Build Maven | OK | `mvn -B clean verify` (backend). |
-| Tests backend | OK — **67 tests**, 0 échec | Surefire : 67/67 verts dans le build #22. |
+| Tests backend | OK — **67 tests**, 0 échec | Surefire : 67/67 verts dans le build #26 (33 tests contrôleur + 34 tests service). |
 | Tests frontend | OK — **69 tests** | 69 `it()` répartis sur 10 fichiers `.spec.ts`. |
 | Couverture backend | OK — JaCoCo **98,3 % lignes** (117/119), 98,0 % instructions, 75 % branches, 97,2 % méthodes | `backend/target/site/jacoco/jacoco.csv`. |
 | Couverture frontend | OK — lcov **100 % lignes** (100/100), 100 % fonctions (56/56), 97,19 % branches (104/107) | Sortie de `npm run test:ci` + `coverage/frontend/lcov.info`. |
-| SonarQube | OK | Serveur `sonarqube:community` 26.11 sur `http://localhost:9000`. Quality Gate **OK** sur les 2 projets (builds #22 backend et #6 frontend). |
+| SonarQube | OK | Serveur `sonarqube:community` 26.11 sur `http://localhost:9000`. Quality Gate **OK** sur les 2 projets (builds #26/#27 backend et #10 frontend), vérifié via l'API (`ci/wait-quality-gate.ps1`). |
 | Build image backend | OK | `backend/Dockerfile` → `docker build -t sfar-elyes-backend:<build> -t sfar-elyes-backend:latest`. |
 | Build image frontend | **Corrigé aujourd'hui** | `frontend/Dockerfile` existait mais `frontend/nginx.conf` manquait (le `COPY nginx.conf` aurait échoué) et le Jenkinsfile ne construisait pas l'image. Ajout de `nginx.conf`, `.dockerignore` et d'une étape `Docker Build`. |
 | Push des images | **Non fait** | Les pipelines font `docker build` en local, pas de `docker push` (pas de registry). Le cluster Docker Desktop consomme les images locales. |
 | Déploiement Kubernetes | OK (manuscrit) | Manifests dans `k8s/` ; déploiement via `kubectl apply`. Aucune étape `kubectl` dans les Jenkinsfiles. |
-| Dépôt GitHub à jour | **Corrigé aujourd'hui** | Le dépôt était en retard de 2 commits (les manifests k8s n'étaient pas poussés). Push effectué : `main` = `65003df`. |
+| Dépôt GitHub à jour | OK | `main` synchronisé avec `origin/main` (dernier commit `f426f74`). |
 
 ---
 
@@ -55,7 +55,7 @@ cd C:\Users\User\Documents\Elyes\DevOps-AppGestionDesProjets-main
 | Tunnel public | `https://hurried-slouching-delicacy.ngrok-free.dev` → `http://localhost:8082` |
 | Webhook GitHub | id `723889690`, URL `https://hurried-slouching-delicacy.ngrok-free.dev/github-webhook/`, content type `application/json`, événement **push**, actif |
 | Preuve | GitHub → *Recent Deliveries* : `push → 200`, `ping → 200` |
-| Preuve Jenkins | build #23 backend et #7 frontend : **Started by GitHub push by elyessfar610-stack** |
+| Preuve Jenkins | builds #26/#27 backend et #10 frontend : **Started by GitHub push by elyessfar610-stack** |
 
 **Le point à expliquer :** l'URL de Jenkins est `http://localhost:8082/` ; GitHub (sur Internet)
 ne peut pas joindre un localhost. C'est le tunnel ngrok qui expose Jenkins et permet au webhook
@@ -365,8 +365,10 @@ persistance).
 
 - [x] `frontend/nginx.conf` créé (sinon build Docker frontend impossible).
 - [x] Étape `Docker Build` ajoutée au `Jenkinsfile.frontend`.
-- [x] Commits locaux poussés sur GitHub (`main` = `f8ab04f` au moment de la rédaction).
+- [x] Commits locaux poussés sur GitHub (`main` synchronisé, dernier commit `f426f74`).
 - [x] Image `sfar-elyes-frontend:latest` construite et testée (build multi-étapes OK).
+- [x] Pipelines verts de bout en bout : **backend #26/#27 SUCCESS** (67 tests, gate OK, image `sfar-elyes-backend:26`), **frontend #10 SUCCESS** (69 tests, couverture 100 % lignes, gate OK, image `sfar-elyes-frontend:10`).
+- [x] `retry(2)` ajouté à l'étape `Test & Coverage` du frontend (protection contre le flake Vitest `Worker exited unexpectedly` quand backend + Sonar tournent en parallèle).
 - [x] Cluster redéployé : 5 pods Running, backend NodePort 32002, PVC Bound.
 - [x] Tests fonctionnels : ClusterIP 200, NodePort 200, frontend 200.
 - [x] **Webhook GitHub → Jenkins** : ngrok actif + webhook id `723889690` ; livraisons `push`/`ping` en 200 ; builds démarrés avec la cause « GitHub push » (section B.1).
