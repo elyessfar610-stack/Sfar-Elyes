@@ -83,6 +83,16 @@ pipeline {
                 }
             }
         }
+
+        stage('Docker Build') {
+            steps {
+                dir('frontend') {
+                    // Produces the frontend image used by Kubernetes
+                    // (k8s/frontend-devops.yaml -> sfar-elyes-frontend:latest).
+                    bat 'docker build -t sfar-elyes-frontend:%BUILD_NUMBER% -t sfar-elyes-frontend:latest .'
+                }
+            }
+        }
     }
 
     post {
