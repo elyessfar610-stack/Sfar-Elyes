@@ -41,11 +41,16 @@ pipeline {
 
         stage('Quality Gate') {
             steps {
-                // SonarQube peut mettre plusieurs minutes a traiter l'analyse,
-                // surtout quand les pipelines backend et frontend tournent en
-                // parallele. 15 minutes evitent un faux ABORTED.
+                // SonarQube 26.x refuse d'envoyer son webhook vers une adresse
+                // privee (localhost / host.docker.internal). Le script interroge
+                // donc directement l'API SonarQube : tache de calcul puis statut
+                // du Quality Gate. Le build echoue si le gate n'est pas OK.
                 timeout(time: 15, unit: 'MINUTES') {
-                    waitForQualityGate abortPipeline: true
+                    withSonarQubeEnv('SonarQube') {
+                        dir('backend') {
+                            bat 'powershell -NoProfile -ExecutionPolicy Bypass -File "%WORKSPACE%\\ci\\wait-quality-gate.ps1" -ReportFile "target\\sonar\\report-task.txt"'
+                        }
+                    }
                 }
             }
         }
