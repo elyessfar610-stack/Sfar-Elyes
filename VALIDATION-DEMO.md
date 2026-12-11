@@ -45,50 +45,46 @@ cd C:\Users\User\Documents\Elyes\DevOps-AppGestionDesProjets-main
 
 ---
 
-### B.1 Prouver le déclenchement automatique sur push GitHub (le point sensible)
+### B.1 Déclenchement automatique sur push GitHub — **déjà configuré et prouvé**
 
-**Le problème :** l'URL Jenkins est `http://localhost:8082/`. GitHub (sur Internet) ne peut pas
-joindre votre PC. Le trigger `GitHubPushTrigger` est bien coché, mais aucun webhook ne peut
-arriver tant que Jenkins n'est pas exposé.
+**Ce qui est en place :**
 
-**La solution (ngrok est déjà installé) :**
+| Élément | Valeur |
+|---|---|
+| Déclencheur Jenkins | `GitHubPushTrigger` (« GitHub hook trigger for GITScm polling ») sur les 2 jobs |
+| Tunnel public | `https://hurried-slouching-delicacy.ngrok-free.dev` → `http://localhost:8082` |
+| Webhook GitHub | id `723889690`, URL `https://hurried-slouching-delicacy.ngrok-free.dev/github-webhook/`, content type `application/json`, événement **push**, actif |
+| Preuve | GitHub → *Recent Deliveries* : `push → 200`, `ping → 200` |
+| Preuve Jenkins | build #23 backend et #7 frontend : **Started by GitHub push by elyessfar610-stack** |
 
-1. Exposer Jenkins publiquement :
+**Le point à expliquer :** l'URL de Jenkins est `http://localhost:8082/` ; GitHub (sur Internet)
+ne peut pas joindre un localhost. C'est le tunnel ngrok qui expose Jenkins et permet au webhook
+d'arriver. Le trigger `GitHubPushTrigger` est bien coché, il n'y a **ni cron ni pollSCM**.
+
+**Si le tunnel doit être relancé (l'URL gratuite change à chaque démarrage) :**
 
 ```powershell
 ngrok http 8082
 ```
 
-2. Copier l'URL `https://xxxx-xx-xx.ngrok-free.app` affichée par ngrok.
+puis GitHub → dépôt `Sfar-Elyes` → **Settings → Webhooks** → sélectionner le webhook →
+**Edit** → coller la nouvelle URL `https://<nouvelle-url>.ngrok-free.app/github-webhook/` →
+**Update webhook**.
 
-3. Dans GitHub → dépôt `Sfar-Elyes` → **Settings → Webhooks → Add webhook** :
-   - **Payload URL** : `https://xxxx-xx-xx.ngrok-free.app/github-webhook/`
-   - **Content type** : `application/json`
-   - **Which events?** : *Just the push event*
-   - **Active** : coché → **Add webhook**
-
-4. Vérifier côté Jenkins que les jobs ont bien « GitHub hook trigger for GITScm polling »
-   (déjà présent dans leur configuration).
-
-5. Faire un petit push :
+**Pour prouver le déclenchement en direct :**
 
 ```powershell
 cd C:\Users\User\Documents\Elyes\DevOps-AppGestionDesProjets-main
-"# trigger demo $(Get-Date -Format o)" | Add-Content README.md
-git commit -am "chore: demo webhook GitHub -> Jenkins"
+git commit --allow-empty -m "chore(ci): demo GitHub push -> Jenkins"
 git push origin main
 ```
 
-6. **Preuve à montrer :** dans Jenkins, le build démarre **tout seul** et la cause affichée est
-   `Started by GitHub push by <votre compte>` (et non « Started by user Elyes »).
+**Preuve à montrer :** le build démarre **tout seul** dans Jenkins ; la page du build affiche
+`Started by GitHub push by elyessfar610-stack` et la console a cette ligne en **toute première
+ligne**. Côté GitHub, la livraison du webhook répond **200**.
 
-> ⚠️ L'URL ngrok gratuite change à chaque redémarrage : refaire les étapes 1 et 3 le jour de la
-> soutenance. Sans tunnel, il faut montrer la configuration du trigger, mais le déclenchement
-> automatique ne peut pas être prouvé.
-
-> Variante sans ngrok : montrer dans **GitHub → Settings → Webhooks** le webhook actif et dans
-> Jenkins la case cochée. C'est la configuration attendue ; assumez que la démo live nécessite
-> le tunnel.
+> Sans tunnel actif, on peut montrer la configuration (case cochée + webhook actif), mais le
+> déclenchement live ne peut pas être prouvé.
 
 ---
 
@@ -193,8 +189,15 @@ Lines      : 100% ( 100/100 )
    - Coverage, Bugs, Vulnerabilities, Code Smells, Duplications
    - Fichier `backend/target/site/jacoco/jacoco.xml` et `coverage/frontend/lcov.info` importés.
 
-À dire : « Le Quality Gate est bloquant dans le pipeline (`waitForQualityGate abortPipeline: true`) :
-si Sonar échoue, le build s'arrête avant le build Docker. »
+À dire : « Le Quality Gate est **bloquant** : si le gate n'est pas OK, l'étape échoue et le build
+s'arrête avant le build Docker. » Le pipeline interroge l'API SonarQube (`ci/wait-quality-gate.ps1`) :
+il attend la fin de la tâche de calcul (`/api/ce/task`) puis lit le statut
+(`/api/qualitygates/project_status`).
+
+> **Pourquoi pas `waitForQualityGate` ?** SonarQube 26.x refuse d'envoyer son webhook vers une
+> adresse privée (`localhost`, `host.docker.internal`, `172.x`…) : la notification n'arrive jamais
+> et le build attendait jusqu'au timeout. Le script contourne ce problème en interrogeant
+> directement l'API — plus fiable pour la démonstration.
 
 ---
 
@@ -366,9 +369,13 @@ persistance).
 - [x] Image `sfar-elyes-frontend:latest` construite et testée (build multi-étapes OK).
 - [x] Cluster redéployé : 5 pods Running, backend NodePort 32002, PVC Bound.
 - [x] Tests fonctionnels : ClusterIP 200, NodePort 200, frontend 200.
-- [ ] **Webhook GitHub → Jenkins** : exposer Jenkins (ngrok) et ajouter le webhook (section B.1).
+- [x] **Webhook GitHub → Jenkins** : ngrok actif + webhook id `723889690` ; livraisons `push`/`ping` en 200 ; builds démarrés avec la cause « GitHub push » (section B.1).
+- [x] **Quality Gate** : vérification via API SonarQube (`ci/wait-quality-gate.ps1`), le webhook Sonar→Jenkins n'est plus nécessaire.
 - [ ] Préparer les 2 captures SonarQube (initial / final).
 - [ ] Enregistrer le document Word avec les captures Kubernetes.
+- [ ] Optionnel : supprimer les 2 webhooks SonarQube `Jenkins` / `jenkins` (ils pointent vers
+      `host.docker.internal:8082` et échouent : inutiles désormais). Administration → Configuration
+      → Webhooks.
 - [ ] Optionnel : ajouter une étape `kubectl apply -f k8s/` en fin de pipeline pour un CI/CD complet
       (attention : le service Jenkins tourne en `LocalSystem`, il faut lui fournir `KUBECONFIG`).
 
