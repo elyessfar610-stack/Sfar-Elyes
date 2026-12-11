@@ -268,13 +268,31 @@ Résultat : `8080:32002/TCP`.
 Test (Docker Desktop/kind n'expose pas le NodePort sur localhost) :
 
 ```powershell
+# Récupérer l'IP réelle du nœud (elle change quand Docker Desktop redémarre)
+$ip = (kubectl get nodes -o wide --no-headers).Split(' ', [System.StringSplitOptions]::RemoveEmptyEntries)[5]
+$ip
+
 kubectl run curl-test --image=curlimages/curl --restart=Never -n devops -- `
-  curl -s -o /dev/null -w "NodePort 32002 -> HTTP %{http_code}\n" http://172.19.0.2:32002/entreprise/all
+  curl -s -o /dev/null -w "NodePort 32002 -> HTTP %{http_code}\n" http://${ip}:32002/entreprise/all
 kubectl logs curl-test -n devops
 kubectl delete pod curl-test -n devops
 ```
 
 Attendu : `NodePort 32002 -> HTTP 200`.
+
+**État vérifié le 11/12/2026** (cluster déjà déployé) :
+
+```
+backend-service   NodePort   10.96.33.237  8080:32002/TCP
+frontend-service  ClusterIP  10.96.161.68  80/TCP
+mysql             ClusterIP  None          3306/TCP
+mysql-pvc         Bound       1Gi           RWO
+
+5 pods Running : 2 backend + 2 frontend + 1 mysql
+ClusterIP 10.96.33.237:8080 -> 200
+NodePort 172.19.0.3:32002  -> 200
+frontend-service (DNS)     -> 200
+```
 
 ---
 
@@ -331,12 +349,15 @@ persistance).
 
 - [x] `frontend/nginx.conf` créé (sinon build Docker frontend impossible).
 - [x] Étape `Docker Build` ajoutée au `Jenkinsfile.frontend`.
-- [x] Commits locaux poussés sur GitHub (`main` = `65003df`).
+- [x] Commits locaux poussés sur GitHub (`main` = `f8ab04f` au moment de la rédaction).
+- [x] Image `sfar-elyes-frontend:latest` construite et testée (build multi-étapes OK).
+- [x] Cluster redéployé : 5 pods Running, backend NodePort 32002, PVC Bound.
+- [x] Tests fonctionnels : ClusterIP 200, NodePort 200, frontend 200.
 - [ ] **Webhook GitHub → Jenkins** : exposer Jenkins (ngrok) et ajouter le webhook (section B.1).
-- [ ] Vérifier que l'image `sfar-elyes-frontend:latest` existe (`docker images`).
 - [ ] Préparer les 2 captures SonarQube (initial / final).
 - [ ] Enregistrer le document Word avec les captures Kubernetes.
-- [ ] Optionnel : ajouter une étape `kubectl apply -f k8s/` en fin de pipeline pour un CI/CD complet.
+- [ ] Optionnel : ajouter une étape `kubectl apply -f k8s/` en fin de pipeline pour un CI/CD complet
+      (attention : le service Jenkins tourne en `LocalSystem`, il faut lui fournir `KUBECONFIG`).
 
 ---
 

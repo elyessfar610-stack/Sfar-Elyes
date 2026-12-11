@@ -196,7 +196,8 @@ Tester l'accès via le NodePort :
   kubectl delete pod curl-test -n devops
   ```
   Remplacez `<IP-du-noeud>` par l'`INTERNAL-IP` affichée par `kubectl get nodes -o wide`
-  (par exemple `172.19.0.2` pour le nœud `desktop-control-plane`).
+  (par exemple `172.19.0.3` pour le nœud `desktop-control-plane` ; l'IP change quand
+  Docker Desktop redémarre).
 
 Résultat attendu : `NodePort 3xxxx -> HTTP 200`.
 
