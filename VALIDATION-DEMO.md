@@ -307,6 +307,19 @@ kubectl delete pod <un-pod-backend> -n devops
 kubectl get pods -n devops      # un nouveau pod apparaît, total = 3
 ```
 
+> **Si la prof demande pourquoi certains pods backend ont `RESTARTS 1` :** au premier
+> démarrage, le pod peut être créé avant que MySQL soit prêt. Spring Boot échoue alors
+> (`Unable to determine Dialect...`), le conteneur sort, et Kubernetes le **redémarre
+> automatiquement** : c'est le self-healing. Une fois MySQL disponible, le pod reste `1/1`.
+> Pour éviter ce redémarrage, on peut ajouter un `initContainer` qui attend MySQL :
+>
+> ```yaml
+> initContainers:
+>   - name: wait-for-mysql
+>     image: busybox:1.36
+>     command: ['sh', '-c', 'until nc -z mysql 3306; do echo waiting for mysql; sleep 2; done']
+> ```
+
 ---
 
 ## C. Réponses aux questions de déploiement
